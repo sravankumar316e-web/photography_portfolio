@@ -1,0 +1,15 @@
+/* Shared visual tokens: palette, typography, motion, and radius. */
+:root {
+  --bg: #0a0a0a;
+  --surface: #111;
+  --border: #1e1e1e;
+  --muted: #555;
+  --text: #e8e8e8;
+  --accent: #ff7a1a;
+  --accent2: #ff9d4d;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Georgia', serif;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --radius: 4px;
+  --edit-ring: rgba(255, 122, 26, .5);
+}
