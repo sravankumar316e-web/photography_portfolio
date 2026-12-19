@@ -2,7 +2,7 @@
 
 ## Current state
 
-`index.html` owns the presentation and most interaction behaviour. `scripts/data.js` holds seed gallery records and `styles/tokens.css` owns shared visual values. Browser `localStorage` is only a prototype cache, never an admin system.
+`index.html` owns the page markup, `styles/site.css` its layout, and `scripts/app.js` its interaction behaviour. `scripts/data.js` holds seed gallery records and `styles/tokens.css` owns shared visual values. Browser IndexedDB and `localStorage` provide prototype storage, not an admin system or cloud backup.
 
 ## Target architecture
 

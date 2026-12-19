@@ -5,397 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portfolio — Visual Stories</title>
   <link rel="stylesheet" href="styles/tokens.css" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body { background:var(--bg); color:var(--text); font-family:var(--font-sans); font-size:15px; line-height:1.6; overflow-x:hidden; }
-    h1,h2,h3 { letter-spacing:-0.03em; font-weight:600; }
-    a { color:inherit; text-decoration:none; }
-    ::-webkit-scrollbar { width:6px; }
-    ::-webkit-scrollbar-track { background:var(--bg); }
-    ::-webkit-scrollbar-thumb { background:#2a2a2a; border-radius:3px; }
-
-    /* ── Edit Mode Bar ─────────────────────────────────────── */
-    #edit-bar {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 2000;
-      height: 48px;
-      background: linear-gradient(90deg,#1a1200,#0f0900);
-      border-bottom: 1px solid var(--accent);
-      display: flex; align-items: center; gap: 1rem; padding: 0 1.5rem;
-      transform: translateY(-100%);
-      transition: transform .3s var(--ease);
-    }
-    #edit-bar.visible { transform: translateY(0); }
-    body.edit-mode nav { top: 48px; }
-    body.edit-mode .hero { padding-top: 120px; }
-
-    .edit-bar-label {
-      font-size: .68rem; letter-spacing:.2em; text-transform:uppercase;
-      color: var(--accent); display:flex; align-items:center; gap:.5rem;
-    }
-    .edit-bar-label svg { width:14px;height:14px;stroke:var(--accent); }
-    .edit-bar-sep { width:1px;height:20px;background:var(--border); }
-
-    .edit-bar-btn {
-      display:inline-flex; align-items:center; gap:.4rem;
-      padding:.35rem .85rem;
-      border:1px solid var(--border);
-      background:transparent; color:var(--muted);
-      font-size:.72rem; letter-spacing:.1em; text-transform:uppercase;
-      border-radius:var(--radius); cursor:pointer;
-      transition:border-color .2s,color .2s,background .2s;
-      font-family:inherit;
-    }
-    .edit-bar-btn:hover { border-color:var(--accent); color:var(--accent); }
-    .edit-bar-btn svg { width:13px;height:13px;stroke:currentColor; }
-    .edit-bar-btn.danger:hover { border-color:#ef4444; color:#ef4444; }
-
-    .edit-bar-saved {
-      margin-left:auto; font-size:.7rem; color:#4ade80;
-      letter-spacing:.1em; opacity:0; transition:opacity .4s;
-    }
-    .edit-bar-saved.show { opacity:1; }
-
-    /* ── Edit Mode Floating Toggle ──────────────────────────── */
-    #edit-toggle {
-      position:fixed; bottom:2rem; right:2rem; z-index:1999;
-      width:3rem; height:3rem; border-radius:50%;
-      background:var(--accent); border:none; cursor:pointer;
-      display:flex; align-items:center; justify-content:center;
-      box-shadow:0 4px 20px rgba(255,122,26,.35);
-      transition:background .2s,transform .2s,box-shadow .2s;
-    }
-    #edit-toggle:hover { background:var(--accent2); transform:scale(1.08); }
-    #edit-toggle.active { background:#ef4444; box-shadow:0 4px 20px rgba(239,68,68,.35); }
-    #edit-toggle svg { width:18px;height:18px;stroke:#000;stroke-width:2; }
-    #edit-toggle .icon-edit { display:block; }
-    #edit-toggle .icon-close { display:none; }
-    #edit-toggle.active .icon-edit { display:none; }
-    #edit-toggle.active .icon-close { display:block; }
-
-    /* ── Editable Elements ─────────────────────────────────── */
-    body.edit-mode [contenteditable] {
-      outline:none;
-      border-radius:3px;
-      transition:box-shadow .2s;
-      cursor:text;
-    }
-    body.edit-mode [contenteditable]:hover {
-      box-shadow: 0 0 0 2px var(--edit-ring);
-    }
-    body.edit-mode [contenteditable]:focus {
-      box-shadow: 0 0 0 2px var(--accent);
-      background: rgba(255,122,26,.05);
-    }
-
-    /* ── Nav ───────────────────────────────────────────────── */
-    nav {
-      position:fixed; top:0; left:0; right:0; z-index:100;
-      display:flex; align-items:center; justify-content:space-between;
-      padding:1.25rem 3rem;
-      background:linear-gradient(to bottom,rgba(10,10,10,.95),transparent);
-      transition:background .4s,backdrop-filter .4s,top .3s;
-    }
-    nav.scrolled { background:rgba(10,10,10,.92); backdrop-filter:blur(16px); border-bottom:1px solid var(--border); }
-    .nav-logo { font-size:1.1rem; font-weight:700; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); }
-    .nav-logo span { color:var(--text); font-weight:300; }
-    .nav-links { display:flex; gap:2.5rem; list-style:none; }
-    .nav-links a { font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); transition:color .25s; }
-    .nav-links a:hover { color:var(--text); }
-    .nav-cta { font-size:.78rem; letter-spacing:.1em; text-transform:uppercase; padding:.55rem 1.4rem; border:1px solid var(--accent); border-radius:var(--radius); color:var(--accent); transition:background .25s,color .25s; }
-    .nav-cta:hover { background:var(--accent); color:#000; }
-    .nav-toggle { display:none; width:2.5rem; height:2.5rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text); cursor:pointer; }
-    .nav-toggle svg { width:18px; height:18px; stroke:currentColor; }
-
-    /* ── Hero ──────────────────────────────────────────────── */
-    .hero {
-      position:relative; min-height:100vh;
-      display:flex; flex-direction:column; justify-content:flex-end;
-      padding:0 3rem 5rem; overflow:hidden;
-      transition:padding-top .3s;
-    }
-    .hero-bg {
-      position:absolute; inset:0; z-index:0;
-      background:radial-gradient(ellipse 80% 60% at 60% 40%,rgba(255,122,26,.07) 0%,transparent 65%),
-                 radial-gradient(ellipse 50% 50% at 20% 80%,rgba(255,122,26,.04) 0%,transparent 60%),#0a0a0a;
-    }
-    .hero-eyebrow { position:relative;z-index:1; font-size:.72rem; letter-spacing:.25em; text-transform:uppercase; color:var(--accent); margin-bottom:1rem; display:flex; align-items:center; gap:.75rem; }
-    .hero-eyebrow::before { content:''; display:block; width:2.5rem; height:1px; background:var(--accent); }
-    .hero-title { position:relative;z-index:1; font-size:clamp(3.5rem,8vw,7rem); font-weight:700; line-height:.95; letter-spacing:-0.04em; margin-bottom:1.5rem; }
-    .hero-title em { font-style:normal; color:var(--accent); font-family:var(--font-serif); font-weight:400; }
-    .hero-sub { position:relative;z-index:1; max-width:36ch; color:var(--muted); font-size:.95rem; margin-bottom:2.5rem; }
-    .hero-actions { position:relative;z-index:1; display:flex; gap:1rem; align-items:center; }
-    .btn-primary { display:inline-flex;align-items:center;gap:.5rem; padding:.85rem 2rem; background:var(--accent); color:#000; font-size:.82rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; border-radius:var(--radius); transition:background .25s,transform .2s; }
-    .btn-primary:hover { background:var(--accent2); transform:translateY(-1px); }
-    .btn-ghost { display:inline-flex;align-items:center;gap:.5rem; padding:.85rem 2rem; border:1px solid var(--border); color:var(--muted); font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; border-radius:var(--radius); transition:border-color .25s,color .25s; }
-    .btn-ghost:hover { border-color:var(--muted); color:var(--text); }
-    .scroll-hint { position:absolute;bottom:2rem;right:3rem;z-index:1; display:flex;flex-direction:column;align-items:center;gap:.5rem; color:var(--muted); font-size:.65rem; letter-spacing:.2em; text-transform:uppercase; }
-    .scroll-hint-line { width:1px;height:3rem; background:linear-gradient(to bottom,var(--accent),transparent); animation:scrollPulse 2s ease-in-out infinite; }
-    @keyframes scrollPulse { 0%,100%{opacity:.3;transform:scaleY(.8)} 50%{opacity:1;transform:scaleY(1)} }
-
-    /* ── Section Common ────────────────────────────────────── */
-    section { padding:6rem 3rem; }
-    .section-header { display:flex;align-items:flex-end;justify-content:space-between; margin-bottom:3rem; padding-bottom:1.5rem; border-bottom:1px solid var(--border); }
-    .section-label { font-size:.7rem; letter-spacing:.22em; text-transform:uppercase; color:var(--accent); margin-bottom:.5rem; }
-    .section-title { font-size:clamp(1.8rem,4vw,2.8rem); font-weight:600; letter-spacing:-0.03em; }
-    .section-count { font-size:.75rem; color:var(--muted); letter-spacing:.1em; }
-
-    /* ── Filter Bar ────────────────────────────────────────── */
-    .filter-bar { display:flex;gap:.5rem;flex-wrap:wrap; margin-bottom:2.5rem; }
-    .filter-btn { padding:.45rem 1.1rem; border:1px solid var(--border); background:none; color:var(--muted); font-size:.75rem; letter-spacing:.1em; text-transform:uppercase; border-radius:2rem; cursor:pointer; transition:all .2s; font-family:inherit; }
-    .filter-btn:hover { border-color:var(--accent); color:var(--accent); }
-    .filter-btn.active { background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; }
-
-    /* ── Masonry Grid ──────────────────────────────────────── */
-    .grid { columns:3 280px; column-gap:1rem; }
-    .grid-item { break-inside:avoid; margin-bottom:1rem; position:relative; overflow:hidden; border-radius:var(--radius); cursor:pointer; background:var(--surface); }
-    .grid-item img { display:block; width:100%; height:auto; transition:transform .6s var(--ease),filter .4s; filter:brightness(.92); }
-    .grid-item:hover img { transform:scale(1.04); filter:brightness(1); }
-    .grid-item-overlay { position:absolute;inset:0; background:linear-gradient(to top,rgba(0,0,0,.7) 0%,transparent 50%); opacity:0; transition:opacity .4s var(--ease); display:flex;flex-direction:column;justify-content:flex-end; padding:1.25rem; }
-    .grid-item:hover .grid-item-overlay { opacity:1; }
-    .grid-item-title { font-size:.9rem; font-weight:500; transform:translateY(8px); transition:transform .4s var(--ease); }
-    .grid-item:hover .grid-item-title { transform:translateY(0); }
-    .grid-item-cat { font-size:.68rem; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); margin-top:.2rem; transform:translateY(8px); transition:transform .4s var(--ease) .04s; }
-    .grid-item:hover .grid-item-cat { transform:translateY(0); }
-    .grid-item-zoom { position:absolute;top:.75rem;right:.75rem; width:2rem;height:2rem; border-radius:50%; background:rgba(0,0,0,.5); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.1); display:flex;align-items:center;justify-content:center; opacity:0; transform:scale(.7); transition:opacity .3s,transform .3s; }
-    .grid-item:hover .grid-item-zoom { opacity:1; transform:scale(1); }
-    .grid-item-zoom svg { width:14px;height:14px;stroke:#fff; }
-
-    /* Edit mode grid item controls */
-    .grid-item-edit-controls {
-      display:none; position:absolute; top:.5rem; left:.5rem;
-      flex-direction:column; gap:.35rem; z-index:10;
-    }
-    body.edit-mode .grid-item-edit-controls { display:flex; }
-    .grid-item .grid-item-zoom { z-index:5; }
-    body.edit-mode .grid-item .grid-item-zoom { display:none; }
-    body.edit-mode .grid-item { cursor:default; }
-    body.edit-mode .grid-item-overlay { opacity:1; pointer-events:none; }
-
-    .eic-btn {
-      width:1.9rem; height:1.9rem; border-radius:50%;
-      border:1px solid rgba(255,255,255,.15);
-      display:flex; align-items:center; justify-content:center;
-      cursor:pointer; backdrop-filter:blur(8px);
-      transition:background .2s,border-color .2s;
-      font-size:.6rem;
-    }
-    .eic-btn svg { width:12px;height:12px; }
-    .eic-delete { background:rgba(239,68,68,.7); }
-    .eic-delete:hover { background:rgba(239,68,68,.95); }
-    .eic-delete svg { stroke:#fff; }
-    .eic-edit { background:rgba(0,0,0,.6); }
-    .eic-edit:hover { background:rgba(255,122,26,.8); border-color:var(--accent); }
-    .eic-edit svg { stroke:#fff; }
-    .eic-edit:hover svg { stroke:#000; }
-
-    /* Add photo tile */
-    .grid-add-tile {
-      break-inside:avoid; margin-bottom:1rem;
-      border-radius:var(--radius); cursor:pointer;
-      background:var(--surface); border:2px dashed var(--border);
-      min-height:200px; display:none;
-      flex-direction:column; align-items:center; justify-content:center; gap:.75rem;
-      color:var(--muted); transition:border-color .2s,color .2s;
-      padding:2rem;
-    }
-    body.edit-mode .grid-add-tile { display:flex; }
-    .grid-add-tile:hover { border-color:var(--accent); color:var(--accent); }
-    .grid-add-tile svg { width:32px;height:32px;stroke:currentColor; }
-    .grid-add-tile span { font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; }
-
-    /* ── Stats ─────────────────────────────────────────────── */
-    .stats { background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
-    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
-    .stat-item { padding:2.5rem 2rem; border-right:1px solid var(--border); text-align:center; }
-    .stat-item:last-child { border-right:none; }
-    .stat-num { font-size:2.8rem; font-weight:700; letter-spacing:-0.04em; color:var(--accent); line-height:1; margin-bottom:.4rem; }
-    .stat-label { font-size:.7rem; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
-
-    /* ── About ─────────────────────────────────────────────── */
-    .about-grid { display:grid; grid-template-columns:1fr 1.4fr; gap:5rem; align-items:center; }
-    .about-photo-wrap { position:relative; }
-    .about-photo-wrap::before { content:''; position:absolute; inset:-1px; border-radius:calc(var(--radius)+1px); background:linear-gradient(135deg,var(--accent) 0%,transparent 60%); z-index:0; }
-    .about-photo-placeholder { position:relative;z-index:1; width:100%; aspect-ratio:3/4; border-radius:var(--radius); background:var(--surface); display:flex;align-items:center;justify-content:center; overflow:hidden; }
-    .about-photo-placeholder svg { width:60%; opacity:.15; }
-    .about-photo-img { position:relative;z-index:1; width:100%; aspect-ratio:3/4; border-radius:var(--radius); object-fit:cover; display:block; }
-
-    /* About photo upload overlay in edit mode */
-    .about-photo-upload-btn {
-      display:none; position:absolute; inset:0; z-index:20;
-      background:rgba(0,0,0,.6); backdrop-filter:blur(4px);
-      align-items:center; justify-content:center;
-      flex-direction:column; gap:.75rem; cursor:pointer;
-      border-radius:var(--radius); border:2px dashed var(--accent);
-      color:var(--accent); font-size:.78rem; letter-spacing:.12em; text-transform:uppercase;
-    }
-    .about-photo-upload-btn svg { width:28px;height:28px;stroke:currentColor; }
-    body.edit-mode .about-photo-upload-btn { display:flex; }
-    body.edit-mode .about-photo-wrap:hover .about-photo-upload-btn { background:rgba(0,0,0,.75); }
-
-    .about-tag { display:inline-block; padding:.3rem .8rem; border:1px solid var(--border); border-radius:2rem; font-size:.68rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:1.5rem; }
-    .about-bio { color:var(--muted); font-size:.95rem; line-height:1.8; margin:1.25rem 0 2rem; }
-    .about-skills { display:flex;flex-wrap:wrap;gap:.5rem; }
-    .skill-tag { padding:.35rem .85rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); font-size:.72rem; letter-spacing:.08em; color:var(--muted); transition:border-color .2s,color .2s; cursor:default; }
-    .skill-tag:hover { border-color:var(--accent); color:var(--accent); }
-
-    /* ── Services ──────────────────────────────────────────── */
-    .services-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
-    .service-card { background:var(--surface); padding:2.5rem 2rem; transition:background .25s; }
-    .service-card:hover { background:#161616; }
-    .service-icon { width:2.75rem;height:2.75rem; border-radius:var(--radius); background:rgba(255,122,26,.1); border:1px solid rgba(255,122,26,.2); display:flex;align-items:center;justify-content:center; margin-bottom:1.5rem; }
-    .service-icon svg { width:18px;height:18px;stroke:var(--accent); }
-    .service-name { font-size:1rem;font-weight:600; margin-bottom:.6rem; }
-    .service-desc { font-size:.82rem; color:var(--muted); line-height:1.7; }
-
-    /* ── Testimonials ──────────────────────────────────────── */
-    .testimonials { background:var(--surface); }
-    .testimonials-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.25rem; }
-    .testimonial-card { background:#161616; border:1px solid var(--border); border-radius:var(--radius); padding:2rem; transition:border-color .25s; }
-    .testimonial-card:hover { border-color:#2a2a2a; }
-    .testimonial-stars { display:flex;gap:.25rem;margin-bottom:1rem; }
-    .star { color:var(--accent); font-size:1rem; }
-    .testimonial-text { font-size:.9rem; color:var(--muted); line-height:1.75; margin-bottom:1.5rem; font-style:italic; }
-    .testimonial-author { display:flex;align-items:center;gap:.85rem; }
-    .testimonial-avatar { width:2.5rem;height:2.5rem; border-radius:50%; background:var(--border); display:flex;align-items:center;justify-content:center; font-size:.85rem;font-weight:600;color:var(--accent); flex-shrink:0; }
-    .testimonial-name { font-size:.85rem;font-weight:500; }
-    .testimonial-role { font-size:.72rem;color:var(--muted); }
-
-    /* ── Contact ───────────────────────────────────────────── */
-    .contact-grid { display:grid; grid-template-columns:1fr 1.3fr; gap:5rem; align-items:start; }
-    .contact-info h2 { font-size:2rem;margin-bottom:1rem; }
-    .contact-info p { color:var(--muted);font-size:.92rem;line-height:1.75; }
-    .contact-links { margin-top:2.5rem;display:flex;flex-direction:column;gap:1rem; }
-    .contact-link { display:flex;align-items:center;gap:1rem; padding:1rem 1.25rem; border:1px solid var(--border); border-radius:var(--radius); font-size:.85rem; color:var(--muted); transition:border-color .2s,color .2s; }
-    .contact-link:hover { border-color:var(--accent);color:var(--text); }
-    .contact-link svg { width:18px;height:18px;stroke:var(--accent);flex-shrink:0; }
-    .form { display:flex;flex-direction:column;gap:1rem; }
-    .form-row { display:grid;grid-template-columns:1fr 1fr;gap:1rem; }
-    .form-group { display:flex;flex-direction:column;gap:.4rem; }
-    .form-label { font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted); }
-    .form-input,.form-textarea,.form-select { padding:.8rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:.9rem; font-family:inherit; transition:border-color .2s; outline:none; }
-    .form-input:focus,.form-textarea:focus,.form-select:focus { border-color:var(--accent); }
-    .form-input::placeholder,.form-textarea::placeholder { color:var(--muted); }
-    .form-textarea { min-height:130px;resize:vertical; }
-    .form-select { appearance:none;cursor:pointer; }
-    .form-submit { padding:.9rem 2rem; background:var(--accent); border:none; border-radius:var(--radius); color:#000; font-size:.82rem;font-weight:600; letter-spacing:.08em;text-transform:uppercase; cursor:pointer; align-self:flex-start; transition:background .25s,transform .2s; font-family:inherit; }
-    .form-submit:hover { background:var(--accent2);transform:translateY(-1px); }
-
-    /* ── Footer ────────────────────────────────────────────── */
-    footer { border-top:1px solid var(--border); padding:3rem; display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.5rem; }
-    .footer-brand { font-size:1rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent); }
-    .footer-brand span { color:var(--muted);font-weight:300; }
-    .footer-copy { font-size:.75rem;color:var(--muted); }
-    .footer-socials { display:flex;gap:.75rem; }
-    .footer-social { width:2.25rem;height:2.25rem;border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:border-color .2s; }
-    .footer-social:hover { border-color:var(--accent); }
-    .footer-social svg { width:14px;height:14px;stroke:var(--muted); }
-
-    /* ── Lightbox ──────────────────────────────────────────── */
-    .lightbox { position:fixed;inset:0;z-index:999; background:rgba(0,0,0,.96); display:flex;align-items:center;justify-content:center; opacity:0;pointer-events:none; transition:opacity .3s; backdrop-filter:blur(10px); }
-    .lightbox.open { opacity:1;pointer-events:all; }
-    .lightbox-inner { position:relative; max-width:min(90vw,1100px); max-height:90vh; display:flex;flex-direction:column;align-items:center; }
-    .lightbox-img-wrap { position:relative;max-height:80vh;overflow:hidden;border-radius:var(--radius);box-shadow:0 0 0 1px var(--border),0 40px 80px rgba(0,0,0,.6); }
-    .lightbox-img-wrap img { display:block;max-width:90vw;max-height:80vh;object-fit:contain; }
-    .lightbox-caption { margin-top:1.25rem;text-align:center; }
-    .lightbox-caption h3 { font-size:1rem;font-weight:500; }
-    .lightbox-caption p { font-size:.75rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:.25rem; }
-    .lightbox-close { position:fixed;top:1.5rem;right:1.5rem; width:2.75rem;height:2.75rem;border-radius:50%;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .2s,background .2s; }
-    .lightbox-close:hover { border-color:var(--muted);background:#1c1c1c; }
-    .lightbox-close svg { width:16px;height:16px;stroke:var(--text); }
-    .lightbox-nav { position:fixed;top:50%;transform:translateY(-50%);width:2.75rem;height:2.75rem;border-radius:50%;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .2s,background .2s; }
-    .lightbox-nav:hover { border-color:var(--muted);background:#1c1c1c; }
-    .lightbox-nav svg { width:18px;height:18px;stroke:var(--text); }
-    .lightbox-prev { left:1.5rem; }
-    .lightbox-next { right:1.5rem; }
-
-    /* ── Photo Upload Modal ────────────────────────────────── */
-    .modal-overlay {
-      position:fixed;inset:0;z-index:3000;
-      background:rgba(0,0,0,.8); backdrop-filter:blur(10px);
-      display:flex;align-items:center;justify-content:center;
-      opacity:0;pointer-events:none; transition:opacity .25s;
-    }
-    .modal-overlay.open { opacity:1;pointer-events:all; }
-    .modal {
-      background:var(--surface); border:1px solid var(--border);
-      border-radius:8px; width:min(520px,95vw); max-height:90vh;
-      overflow-y:auto;
-    }
-    .modal-header {
-      display:flex;align-items:center;justify-content:space-between;
-      padding:1.5rem 1.75rem; border-bottom:1px solid var(--border);
-    }
-    .modal-title { font-size:1rem;font-weight:600; }
-    .modal-close-btn {
-      width:2rem;height:2rem;border-radius:50%;
-      border:1px solid var(--border); background:none;
-      display:flex;align-items:center;justify-content:center;
-      cursor:pointer; transition:border-color .2s;
-    }
-    .modal-close-btn:hover { border-color:var(--muted); }
-    .modal-close-btn svg { width:14px;height:14px;stroke:var(--text); }
-    .modal-body { padding:1.75rem; display:flex;flex-direction:column;gap:1.25rem; }
-
-    /* Drop zone */
-    .drop-zone {
-      border:2px dashed var(--border); border-radius:var(--radius);
-      padding:3rem 2rem; text-align:center;
-      cursor:pointer; transition:border-color .2s,background .2s;
-      position:relative;
-    }
-    .drop-zone:hover,.drop-zone.dragover { border-color:var(--accent); background:rgba(255,122,26,.04); }
-    .drop-zone input[type=file] { position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%; }
-    .drop-zone-icon { width:2.5rem;height:2.5rem;stroke:var(--muted);margin:0 auto .75rem; }
-    .drop-zone-text { font-size:.85rem;color:var(--muted); }
-    .drop-zone-sub { font-size:.72rem;color:#3a3a3a;margin-top:.3rem; }
-    .drop-zone-preview {
-      display:none; width:100%; max-height:220px; object-fit:contain;
-      border-radius:var(--radius); margin:0 auto; border:1px solid var(--border);
-    }
-    .drop-zone-preview.visible { display:block; }
-    .drop-zone-replace { display:none; font-size:.72rem;color:var(--accent);margin-top:.6rem;cursor:pointer; }
-    .drop-zone-replace.visible { display:block; }
-
-    .modal-field { display:flex;flex-direction:column;gap:.4rem; }
-    .modal-label { font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted); }
-    .modal-input,.modal-select { padding:.75rem 1rem; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:.9rem;font-family:inherit; outline:none; transition:border-color .2s; }
-    .modal-input:focus,.modal-select:focus { border-color:var(--accent); }
-    .modal-select { appearance:none;cursor:pointer; }
-    .modal-select option { background:var(--surface); }
-
-    .modal-footer { padding:1.25rem 1.75rem; border-top:1px solid var(--border); display:flex;justify-content:flex-end;gap:.75rem; }
-    .modal-cancel { padding:.65rem 1.25rem;border:1px solid var(--border);background:none;color:var(--muted);font-size:.8rem;border-radius:var(--radius);cursor:pointer;font-family:inherit;transition:border-color .2s,color .2s; }
-    .modal-cancel:hover { border-color:var(--muted);color:var(--text); }
-    .modal-save { padding:.65rem 1.5rem;background:var(--accent);border:none;color:#000;font-size:.8rem;font-weight:600;border-radius:var(--radius);cursor:pointer;font-family:inherit;transition:background .2s; }
-    .modal-save:hover { background:var(--accent2); }
-    .modal-save:disabled { opacity:.5;cursor:not-allowed; }
-
-    /* ── Edit Meta Modal (title + category for existing photo) */
-    /* reuses modal styles above */
-
-    /* ── Reveal ────────────────────────────────────────────── */
-    .reveal { opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease),transform .7s var(--ease); }
-    .reveal.visible { opacity:1;transform:none; }
-
-    /* ── Responsive ────────────────────────────────────────── */
-    @media(max-width:900px){
-      nav{padding:1rem 1.5rem;} .nav-toggle{display:inline-flex;align-items:center;justify-content:center;} .nav-links{display:none;}
-      nav.menu-open{background:rgba(10,10,10,.98);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);}
-      nav.menu-open .nav-links{display:flex;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;padding:0 1.5rem 1rem;background:rgba(10,10,10,.98);border-bottom:1px solid var(--border);}
-      nav.menu-open .nav-links li{border-top:1px solid var(--border);}
-      nav.menu-open .nav-links a{display:block;padding:1rem 0;color:var(--text);}
-      section{padding:4rem 1.5rem;} .hero{padding:0 1.5rem 4rem;}
-      .about-grid,.contact-grid{grid-template-columns:1fr;gap:3rem;}
-      .form-row{grid-template-columns:1fr;}
-      footer{padding:2rem 1.5rem;justify-content:center;text-align:center;}
-    }
-    @media(max-width:600px){
-      .grid{columns:2 140px;} .hero-title{font-size:3rem;} .scroll-hint{display:none;}
-      .grid-item-overlay{opacity:1;} .grid-item-title,.grid-item-cat{transform:none;}
-    }
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;} *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important;transition-duration:.01ms !important;}}
-  </style>
+  <link rel="stylesheet" href="styles/site.css" />
 </head>
 <body>
 
@@ -675,6 +285,7 @@
           </select>
         </div>
         <div class="form-group"><label class="form-label" for="message">Message</label><textarea class="form-textarea" id="message" name="message" placeholder="Tell me about your project…" required></textarea></div>
+        <p id="contact-status" role="status">Online enquiries are not connected yet. Please use the contact details provided.</p>
         <button type="submit" class="form-submit">Send Message →</button>
       </form>
     </div>
@@ -693,38 +304,49 @@
 </footer>
 
 <!-- ── Lightbox ─────────────────────────────────────────────── -->
-<div class="lightbox" id="lightbox">
-  <button class="lightbox-close" id="lb-close"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-  <button class="lightbox-nav lightbox-prev" id="lb-prev"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+  <button class="lightbox-close" id="lb-close" aria-label="Close photo viewer"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  <button class="lightbox-nav lightbox-prev" id="lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
   <div class="lightbox-inner">
     <div class="lightbox-img-wrap"><img id="lb-img" src="" alt="" /></div>
-    <div class="lightbox-caption"><h3 id="lb-title"></h3><p id="lb-cat"></p></div>
+    <div class="lightbox-caption"><h3 id="lb-title"></h3><p id="lb-cat"></p><p id="lb-description" class="lightbox-description" hidden></p></div>
   </div>
-  <button class="lightbox-nav lightbox-next" id="lb-next"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+  <button class="lightbox-nav lightbox-next" id="lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
 </div>
 
 <!-- ── Add Photo Modal ─────────────────────────────────────── -->
-<div class="modal-overlay" id="add-modal">
+<div class="modal-overlay" id="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" hidden>
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="add-modal-title">Add Photo</div>
-      <button class="modal-close-btn" onclick="closeAddModal()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <button class="modal-close-btn" aria-label="Close add photo" onclick="closeAddModal()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="modal-body">
       <div class="drop-zone" id="drop-zone">
-        <input type="file" id="photo-file-input" accept="image/*" onchange="handleFileSelect(this)" />
+        <input type="file" id="photo-file-input" aria-label="Choose a photo" accept="image/*" onchange="handleFileSelect(this)" />
         <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
         <div class="drop-zone-text">Drop image here or click to browse</div>
-        <div class="drop-zone-sub">JPEG, PNG, WebP — max 10 MB</div>
+        <div class="drop-zone-sub">JPEG, PNG, WebP — max 15 MB</div>
         <img class="drop-zone-preview" id="drop-preview" src="" alt="" />
         <div class="drop-zone-replace" id="drop-replace" onclick="document.getElementById('photo-file-input').click()">Click to replace image</div>
       </div>
       <div class="modal-field">
-        <label class="modal-label">Photo title</label>
+        <label class="modal-label" for="photo-title-input">Photo title</label>
         <input class="modal-input" id="photo-title-input" type="text" placeholder="e.g. Golden Hour, Monsoon Mumbai…" />
       </div>
       <div class="modal-field">
-        <label class="modal-label">Category</label>
+        <label class="modal-label" for="photo-alt-input">Photo description (optional)</label>
+        <textarea class="modal-input" id="photo-alt-input" rows="2" placeholder="Describe what is visible in the photograph"></textarea>
+        <span class="drop-zone-sub">Visible to visitors and used by screen readers. Describe the scene rather than repeating the title.</span>
+      </div>
+      <div class="description-controls">
+        <div class="modal-field"><label class="modal-label" for="photo-style">Description style</label><select class="modal-select" id="photo-style"><option value="italic">Serif italic</option><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="cursive">Cursive</option></select></div>
+        <div class="modal-field"><label class="modal-label" for="photo-size">Description size</label><select class="modal-select" id="photo-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div>
+        <div class="modal-field"><label class="modal-label" for="photo-color">Description color</label><input class="description-color" id="photo-color" type="color" value="#ffffff" /></div>
+      </div>
+      <div class="description-preview" aria-label="Description style preview"><img id="photo-style-image" alt="" /><span id="photo-style-preview"></span></div>
+      <div class="modal-field">
+        <label class="modal-label" for="photo-cat-input">Category</label>
         <select class="modal-select" id="photo-cat-input">
           <option value="portrait">Portrait</option>
           <option value="landscape">Landscape</option>
@@ -742,19 +364,36 @@
 </div>
 
 <!-- ── Edit Photo Meta Modal ───────────────────────────────── -->
-<div class="modal-overlay" id="edit-meta-modal">
+<div class="modal-overlay" id="edit-meta-modal" role="dialog" aria-modal="true" aria-labelledby="edit-meta-title" hidden>
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-title">Edit Photo Info</div>
-      <button class="modal-close-btn" onclick="closeMetaModal()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <div class="modal-title" id="edit-meta-title">Edit Photo Info</div>
+      <button class="modal-close-btn" aria-label="Close photo information" onclick="closeMetaModal()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="modal-body">
       <div class="modal-field">
-        <label class="modal-label">Photo title</label>
+        <label class="modal-label" for="replacement-photo-input">Replace image (optional)</label>
+        <input class="modal-input" id="replacement-photo-input" type="file" accept="image/jpeg,image/png,image/webp" onchange="handleReplacementSelect(this)" />
+        <span class="drop-zone-sub">JPEG, PNG, WebP — max 15 MB. Choose a new image to replace this photo.</span>
+        <img class="drop-zone-preview" id="replacement-preview" alt="Replacement photo preview" />
+      </div>
+      <div class="modal-field">
+        <label class="modal-label" for="meta-title-input">Photo title</label>
         <input class="modal-input" id="meta-title-input" type="text" />
       </div>
       <div class="modal-field">
-        <label class="modal-label">Category</label>
+        <label class="modal-label" for="meta-alt-input">Photo description (optional)</label>
+        <textarea class="modal-input" id="meta-alt-input" rows="2" placeholder="Describe what is visible in the photograph"></textarea>
+        <span class="drop-zone-sub">Visible to visitors and used by screen readers. Review it if you replace the image.</span>
+      </div>
+      <div class="description-controls">
+        <div class="modal-field"><label class="modal-label" for="meta-style">Description style</label><select class="modal-select" id="meta-style"><option value="italic">Serif italic</option><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="cursive">Cursive</option></select></div>
+        <div class="modal-field"><label class="modal-label" for="meta-size">Description size</label><select class="modal-select" id="meta-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div>
+        <div class="modal-field"><label class="modal-label" for="meta-color">Description color</label><input class="description-color" id="meta-color" type="color" value="#ffffff" /></div>
+      </div>
+      <div class="description-preview" aria-label="Description style preview"><img id="meta-style-image" alt="" /><span id="meta-style-preview"></span></div>
+      <div class="modal-field">
+        <label class="modal-label" for="meta-cat-input">Category</label>
         <select class="modal-select" id="meta-cat-input">
           <option value="portrait">Portrait</option>
           <option value="landscape">Landscape</option>
@@ -766,513 +405,12 @@
     </div>
     <div class="modal-footer">
       <button class="modal-cancel" onclick="closeMetaModal()">Cancel</button>
-      <button class="modal-save" onclick="saveMetaEdit()">Save</button>
+      <button class="modal-save" id="meta-save-btn" onclick="saveMetaEdit()">Save</button>
     </div>
   </div>
 </div>
 
 <script src="scripts/data.js"></script>
-<script>
-/* ═══════════════════════════════════════════════════════════
-   DATA
-═══════════════════════════════════════════════════════════ */
-/* Gallery seed data is maintained in scripts/data.js. */
-const DEFAULT_PHOTOS = window.DEFAULT_PHOTOS;
-
-/* ═══════════════════════════════════════════════════════════
-   STATE
-═══════════════════════════════════════════════════════════ */
-let editMode = false;
-let currentFilter = 'all';
-let photos = [];       // working set
-let lbPhotos = [];
-let lbIndex  = 0;
-let pendingImgDataUrl = null;
-let editingPhotoId    = null;
-let nextId = 1000;
-
-/* ═══════════════════════════════════════════════════════════
-   STORAGE
-═══════════════════════════════════════════════════════════ */
-const STORAGE_KEY  = 'vs_portfolio_v2';
-const IMAGES_KEY   = 'vs_images_v2';
-const ABOUT_KEY    = 'vs_about_photo';
-
-function saveAll() {
-  // Save text content
-  const textIds = [
-    'hero-eyebrow','hero-title','hero-sub',
-    'stat-label-0','stat-label-1','stat-label-2','stat-label-3',
-    'stat-0','stat-1','stat-2','stat-3',
-    'portfolio-label','portfolio-title',
-    'about-tag','about-title','about-bio1','about-bio2','about-skills',
-    'services-label','services-title',
-    'svc-name-0','svc-desc-0','svc-name-1','svc-desc-1',
-    'svc-name-2','svc-desc-2','svc-name-3','svc-desc-3',
-    'svc-name-4','svc-desc-4','svc-name-5','svc-desc-5',
-    'testimonials-label','testimonials-title',
-    'testi-text-0','testi-name-0','testi-role-0','testi-initials-0',
-    'testi-text-1','testi-name-1','testi-role-1','testi-initials-1',
-    'testi-text-2','testi-name-2','testi-role-2','testi-initials-2',
-    'contact-label','contact-title','contact-sub',
-    'contact-email','contact-phone','contact-instagram',
-    'footer-copy',
-  ];
-  const textMap = {};
-  textIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) textMap[id] = el.innerHTML;
-  });
-
-  // Photo metadata (no image data — stored separately)
-  const meta = photos.map(p => ({id:p.id,cat:p.cat,title:p.title,w:p.w,h:p.h,hue:p.hue,custom:p.custom}));
-
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ textMap, meta, nextId }));
-
-  // Save custom image data separately
-  const imgStore = {};
-  photos.forEach(p => { if (p.custom && p.src) imgStore[p.id] = p.src; });
-  try { localStorage.setItem(IMAGES_KEY, JSON.stringify(imgStore)); }
-  catch(e) { alert('Some images are too large to save locally. Consider using smaller file sizes.'); }
-
-  flashSaved();
-}
-
-function loadFromStorage() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  const imgRaw = localStorage.getItem(IMAGES_KEY);
-  const imgStore = imgRaw ? JSON.parse(imgRaw) : {};
-  const aboutSrc = localStorage.getItem(ABOUT_KEY);
-
-  // Restore about photo
-  if (aboutSrc) restoreAboutPhoto(aboutSrc);
-
-  if (!raw) {
-    photos = DEFAULT_PHOTOS.map(p => ({...p}));
-    return;
-  }
-  const data = JSON.parse(raw);
-  if (data.nextId) nextId = data.nextId;
-
-  // Restore photos
-  if (data.meta) {
-    photos = data.meta.map(p => {
-      const src = p.custom ? imgStore[p.id] : null;
-      return {...p, src};
-    });
-  } else {
-    photos = DEFAULT_PHOTOS.map(p => ({...p}));
-  }
-
-  // Restore text
-  if (data.textMap) {
-    Object.entries(data.textMap).forEach(([id, html]) => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = html;
-    });
-    // Re-observe stat counters after restore
-    document.querySelectorAll('[data-target]').forEach(el => counterObserver.observe(el));
-  }
-}
-
-function resetAll() {
-  if (!confirm('Reset everything to defaults? This cannot be undone.')) return;
-  localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(IMAGES_KEY);
-  localStorage.removeItem(ABOUT_KEY);
-  location.reload();
-}
-
-function flashSaved() {
-  const el = document.getElementById('save-indicator');
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2500);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   EDIT MODE
-═══════════════════════════════════════════════════════════ */
-const EDITABLE_IDS = [
-  'hero-eyebrow','hero-title','hero-sub',
-  'stat-label-0','stat-label-1','stat-label-2','stat-label-3',
-  'portfolio-label','portfolio-title',
-  'about-tag','about-title','about-bio1','about-bio2','about-skills',
-  'services-label','services-title',
-  'svc-name-0','svc-desc-0','svc-name-1','svc-desc-1',
-  'svc-name-2','svc-desc-2','svc-name-3','svc-desc-3',
-  'svc-name-4','svc-desc-4','svc-name-5','svc-desc-5',
-  'testimonials-label','testimonials-title',
-  'testi-text-0','testi-name-0','testi-role-0','testi-initials-0',
-  'testi-text-1','testi-name-1','testi-role-1','testi-initials-1',
-  'testi-text-2','testi-name-2','testi-role-2','testi-initials-2',
-  'contact-label','contact-title','contact-sub',
-  'contact-email','contact-phone','contact-instagram',
-  'footer-copy',
-];
-
-function toggleEditMode() {
-  editMode = !editMode;
-  document.body.classList.toggle('edit-mode', editMode);
-  document.getElementById('edit-toggle').classList.toggle('active', editMode);
-  document.getElementById('edit-bar').classList.toggle('visible', editMode);
-
-  EDITABLE_IDS.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (editMode) {
-      el.setAttribute('contenteditable', 'true');
-      el.setAttribute('spellcheck', 'true');
-    } else {
-      el.removeAttribute('contenteditable');
-      el.removeAttribute('spellcheck');
-    }
-  });
-
-  buildGrid(currentFilter);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   PHOTO GRID
-═══════════════════════════════════════════════════════════ */
-function generateSrc(photo) {
-  if (photo.src) return photo.src;
-  const [h, s, l] = photo.hue.split(',');
-  const l2 = Math.max(parseInt(l) - 12, 8);
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
-<svg xmlns="http://www.w3.org/2000/svg" width="${photo.w*80}" height="${photo.h*80}">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="hsl(${h},${s},${parseInt(l)+8}%)"/>
-      <stop offset="100%" stop-color="hsl(${h},${s},${l2}%)"/>
-    </linearGradient>
-  </defs>
-  <rect width="100%" height="100%" fill="url(#g)"/>
-  <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle"
-        font-family="Georgia,serif" font-size="14" fill="rgba(255,255,255,0.2)"
-        font-style="italic">${photo.title}</text>
-</svg>`)}`;
-}
-
-function buildGrid(filter) {
-  currentFilter = filter;
-  const grid = document.getElementById('photo-grid');
-  grid.innerHTML = '';
-
-  const visible = photos.filter(p => filter === 'all' || p.cat === filter);
-  document.getElementById('photo-count').textContent = `${visible.length} photograph${visible.length !== 1 ? 's' : ''}`;
-
-  visible.forEach((photo, idx) => {
-    const item = document.createElement('div');
-    item.className = 'grid-item';
-    item.dataset.id = photo.id;
-    item.innerHTML = `
-      <img src="${generateSrc(photo)}" alt="${photo.title}" loading="lazy" />
-      <div class="grid-item-overlay">
-        <div class="grid-item-title">${photo.title}</div>
-        <div class="grid-item-cat">${photo.cat}</div>
-      </div>
-      <div class="grid-item-zoom">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      </div>
-      <div class="grid-item-edit-controls">
-        <button class="eic-btn eic-delete" title="Delete photo" onclick="deletePhoto(${photo.id},event)">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-        </button>
-        <button class="eic-btn eic-edit" title="Edit info" onclick="openMetaModal(${photo.id},event)">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>
-        </button>
-      </div>`;
-    if (!editMode) {
-      item.addEventListener('click', () => openLightbox(idx, visible));
-    }
-    grid.appendChild(item);
-  });
-
-  // Add tile (only in edit mode)
-  const addTile = document.createElement('div');
-  addTile.className = 'grid-add-tile';
-  addTile.innerHTML = `
-    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-    <span>Add Photo</span>`;
-  addTile.addEventListener('click', openAddModal);
-  grid.appendChild(addTile);
-
-  // Stagger reveal
-  requestAnimationFrame(() => {
-    document.querySelectorAll('.grid-item').forEach((el, i) => {
-      el.style.opacity = 0;
-      el.style.transform = 'translateY(16px)';
-      el.style.transition = `opacity .45s ${i * 0.035}s ease, transform .45s ${i * 0.035}s ease`;
-      requestAnimationFrame(() => { el.style.opacity = 1; el.style.transform = 'none'; });
-    });
-  });
-}
-
-/* ═══════════════════════════════════════════════════════════
-   PHOTO CRUD
-═══════════════════════════════════════════════════════════ */
-function deletePhoto(id, e) {
-  e.stopPropagation();
-  if (!confirm('Remove this photo from your portfolio?')) return;
-  photos = photos.filter(p => p.id !== id);
-  buildGrid(currentFilter);
-  saveAll();
-}
-
-function openMetaModal(id, e) {
-  e.stopPropagation();
-  editingPhotoId = id;
-  const p = photos.find(ph => ph.id === id);
-  document.getElementById('meta-title-input').value = p.title;
-  document.getElementById('meta-cat-input').value = p.cat;
-  document.getElementById('edit-meta-modal').classList.add('open');
-}
-
-function closeMetaModal() {
-  document.getElementById('edit-meta-modal').classList.remove('open');
-  editingPhotoId = null;
-}
-
-function saveMetaEdit() {
-  const p = photos.find(ph => ph.id === editingPhotoId);
-  if (p) {
-    p.title = document.getElementById('meta-title-input').value.trim() || p.title;
-    p.cat   = document.getElementById('meta-cat-input').value;
-  }
-  closeMetaModal();
-  buildGrid(currentFilter);
-  saveAll();
-}
-
-/* ═══════════════════════════════════════════════════════════
-   ADD PHOTO MODAL
-═══════════════════════════════════════════════════════════ */
-function openAddModal() {
-  pendingImgDataUrl = null;
-  document.getElementById('photo-file-input').value = '';
-  document.getElementById('photo-title-input').value = '';
-  document.getElementById('photo-cat-input').value = 'portrait';
-  document.getElementById('drop-preview').classList.remove('visible');
-  document.getElementById('drop-replace').classList.remove('visible');
-  document.getElementById('modal-save-btn').disabled = true;
-  const dz = document.getElementById('drop-zone');
-  dz.querySelector('.drop-zone-text').style.display = '';
-  dz.querySelector('.drop-zone-sub').style.display = '';
-  dz.querySelector('.drop-zone-icon').style.display = '';
-  document.getElementById('add-modal').classList.add('open');
-}
-
-function closeAddModal() {
-  document.getElementById('add-modal').classList.remove('open');
-  pendingImgDataUrl = null;
-}
-
-function handleFileSelect(input) {
-  const file = input.files[0];
-  if (!file) return;
-  if (file.size > 10 * 1024 * 1024) { alert('File is too large. Please use an image under 10 MB.'); return; }
-  const reader = new FileReader();
-  reader.onload = e => {
-    pendingImgDataUrl = e.target.result;
-    const preview = document.getElementById('drop-preview');
-    preview.src = pendingImgDataUrl;
-    preview.classList.add('visible');
-    document.getElementById('drop-replace').classList.add('visible');
-    const dz = document.getElementById('drop-zone');
-    dz.querySelector('.drop-zone-text').style.display = 'none';
-    dz.querySelector('.drop-zone-sub').style.display = 'none';
-    dz.querySelector('.drop-zone-icon').style.display = 'none';
-    document.getElementById('modal-save-btn').disabled = false;
-    // Auto-fill title from filename
-    if (!document.getElementById('photo-title-input').value) {
-      document.getElementById('photo-title-input').value =
-        file.name.replace(/\.[^.]+$/, '').replace(/[-_]/g,' ').replace(/\b\w/g, c => c.toUpperCase());
-    }
-  };
-  reader.readAsDataURL(file);
-}
-
-function savePhoto() {
-  if (!pendingImgDataUrl) return;
-  const title = document.getElementById('photo-title-input').value.trim() || 'Untitled';
-  const cat   = document.getElementById('photo-cat-input').value;
-  const id    = nextId++;
-  photos.push({ id, cat, title, w:4, h:3, hue:'0,0%,20%', custom:true, src: pendingImgDataUrl });
-  closeAddModal();
-  buildGrid(currentFilter);
-  saveAll();
-}
-
-// Drag & Drop on drop zone
-const dropZone = document.getElementById('drop-zone');
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-dropZone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropZone.classList.remove('dragover');
-  const file = e.dataTransfer.files[0];
-  if (file && file.type.startsWith('image/')) {
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    const input = document.getElementById('photo-file-input');
-    input.files = dt.files;
-    handleFileSelect(input);
-  }
-});
-
-/* ═══════════════════════════════════════════════════════════
-   ABOUT PHOTO
-═══════════════════════════════════════════════════════════ */
-function triggerAboutPhotoUpload() {
-  document.getElementById('about-photo-input').click();
-}
-
-function handleAboutPhoto(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    restoreAboutPhoto(e.target.result);
-    try { localStorage.setItem(ABOUT_KEY, e.target.result); }
-    catch(err) { alert('Photo too large to save. Try a smaller image.'); }
-  };
-  reader.readAsDataURL(file);
-}
-
-function restoreAboutPhoto(src) {
-  const container = document.getElementById('about-photo-container');
-  container.innerHTML = `<img class="about-photo-img" src="${src}" alt="About photo" />`;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   LIGHTBOX
-═══════════════════════════════════════════════════════════ */
-function openLightbox(index, photoArr) {
-  lbPhotos = photoArr;
-  lbIndex  = index;
-  showLbPhoto();
-  document.getElementById('lightbox').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeLightbox() {
-  document.getElementById('lightbox').classList.remove('open');
-  document.body.style.overflow = '';
-}
-
-function showLbPhoto() {
-  const p = lbPhotos[lbIndex];
-  document.getElementById('lb-img').src = generateSrc(p);
-  document.getElementById('lb-img').alt = p.title;
-  document.getElementById('lb-title').textContent = p.title;
-  document.getElementById('lb-cat').textContent = p.cat;
-}
-
-document.getElementById('lb-close').addEventListener('click', closeLightbox);
-document.getElementById('lb-prev').addEventListener('click', () => { lbIndex = (lbIndex - 1 + lbPhotos.length) % lbPhotos.length; showLbPhoto(); });
-document.getElementById('lb-next').addEventListener('click', () => { lbIndex = (lbIndex + 1) % lbPhotos.length; showLbPhoto(); });
-document.getElementById('lightbox').addEventListener('click', e => { if (e.target === document.getElementById('lightbox')) closeLightbox(); });
-document.addEventListener('keydown', e => {
-  if (document.getElementById('lightbox').classList.contains('open')) {
-    if (e.key==='Escape') closeLightbox();
-    if (e.key==='ArrowLeft') { lbIndex=(lbIndex-1+lbPhotos.length)%lbPhotos.length; showLbPhoto(); }
-    if (e.key==='ArrowRight') { lbIndex=(lbIndex+1)%lbPhotos.length; showLbPhoto(); }
-  }
-  if (document.getElementById('add-modal').classList.contains('open') && e.key==='Escape') closeAddModal();
-  if (document.getElementById('edit-meta-modal').classList.contains('open') && e.key==='Escape') closeMetaModal();
-});
-
-/* ═══════════════════════════════════════════════════════════
-   FILTERS
-═══════════════════════════════════════════════════════════ */
-document.querySelectorAll('.filter-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    buildGrid(btn.dataset.filter);
-  });
-});
-
-/* ═══════════════════════════════════════════════════════════
-   NAV SCROLL
-═══════════════════════════════════════════════════════════ */
-const nav = document.getElementById('navbar');
-const navToggle = document.getElementById('nav-toggle');
-
-function closeNavigation() {
-  nav.classList.remove('menu-open');
-  navToggle.setAttribute('aria-expanded', 'false');
-  navToggle.setAttribute('aria-label', 'Open navigation menu');
-}
-
-navToggle.addEventListener('click', () => {
-  const isOpen = nav.classList.toggle('menu-open');
-  navToggle.setAttribute('aria-expanded', String(isOpen));
-  navToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
-});
-
-document.querySelectorAll('#nav-links a, .nav-cta').forEach(link => link.addEventListener('click', closeNavigation));
-document.addEventListener('keydown', event => { if (event.key === 'Escape') closeNavigation(); });
-
-window.addEventListener('scroll', () => {
-  nav.classList.toggle('scrolled', window.scrollY > 60);
-}, { passive: true });
-
-/* ═══════════════════════════════════════════════════════════
-   SCROLL REVEAL
-═══════════════════════════════════════════════════════════ */
-const revealObserver = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revealObserver.unobserve(e.target); }});
-}, { threshold: 0.12 });
-document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
-
-/* ═══════════════════════════════════════════════════════════
-   COUNTER ANIMATION
-═══════════════════════════════════════════════════════════ */
-function animateCounter(el, target, duration) {
-  const start = performance.now();
-  const update = now => {
-    const p = Math.min((now - start) / duration, 1);
-    const ease = 1 - Math.pow(1 - p, 3);
-    el.textContent = Math.round(ease * target);
-    if (p < 1) requestAnimationFrame(update);
-    else el.textContent = target + (target >= 100 ? '+' : '');
-  };
-  requestAnimationFrame(update);
-}
-
-const counterObserver = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      const target = parseInt(e.target.dataset.target);
-      if (!isNaN(target)) animateCounter(e.target, target, 1600);
-      counterObserver.unobserve(e.target);
-    }
-  });
-}, { threshold: 0.5 });
-document.querySelectorAll('[data-target]').forEach(el => counterObserver.observe(el));
-
-/* ═══════════════════════════════════════════════════════════
-   CONTACT FORM
-═══════════════════════════════════════════════════════════ */
-function handleSubmit(e) {
-  e.preventDefault();
-  const btn = e.target.querySelector('.form-submit');
-  btn.textContent = 'Sending…';
-  btn.disabled = true;
-  setTimeout(() => {
-    btn.textContent = 'Message sent ✓';
-    btn.style.background = '#4ade80';
-    e.target.reset();
-    setTimeout(() => { btn.textContent = 'Send Message →'; btn.style.background=''; btn.disabled=false; }, 3000);
-  }, 1200);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   INIT
-═══════════════════════════════════════════════════════════ */
-loadFromStorage();
-buildGrid('all');
-</script>
+<script src="scripts/app.js"></script>
 </body>
 </html>
