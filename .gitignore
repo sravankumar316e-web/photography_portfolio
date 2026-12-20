@@ -9,3 +9,4 @@ dist/
 .vercel/
 coverage/
 WORKING_MEMORY.local.md
+.theme-trials/

@@ -1,15 +1,16 @@
 /* Shared visual tokens: palette, typography, motion, and radius. */
 :root {
-  --bg: #0a0a0a;
-  --surface: #111;
-  --border: #1e1e1e;
-  --muted: #8a8a8a;
-  --text: #e8e8e8;
-  --accent: #ff7a1a;
-  --accent2: #ff9d4d;
+  --bg: #f7f7ef;
+  --surface: #eef1e5;
+  --border: #d4dccb;
+  --muted: #53614f;
+  --text: #30392f;
+  --accent: #526b43;
+  --accent2: #b7d76b;
+  --sage: #879b78;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-serif: 'Georgia', serif;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --radius: 4px;
-  --edit-ring: rgba(255, 122, 26, .5);
+  --edit-ring: rgba(82, 107, 67, .5);
 }

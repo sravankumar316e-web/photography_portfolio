@@ -10,6 +10,10 @@ Use these checklists before moving to the next development step and before revie
 6. [Phase 6: replace a saved photo](phase-06-replace-photo.md)
 7. [Phase 7: unsaved text warnings](phase-07-unsaved-text.md)
 8. [Phase 8: photo descriptions](phase-08-photo-descriptions.md)
+9. [Phase 9: sage theme trial](phase-09-sage-theme.md)
+10. [Phase 10: viewer counter and swipe](phase-10-viewer-navigation.md)
+11. [Phase 11: reliable photo uploads](phase-11-upload-reliability.md)
+12. [Phase 12: browser-local albums](phase-12-albums.md)
 
 ## Setup
 

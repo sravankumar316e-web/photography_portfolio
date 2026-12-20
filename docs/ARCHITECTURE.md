@@ -36,4 +36,4 @@ Original photos stay private. The public site receives optimized derivatives; re
 
 ## Theme
 
-Keep the dark identity: use charcoal surfaces, warm off-white text, a restrained orange accent, and image-led album accents. Consider light mode only as an intentionally designed later option.
+The owner chose the sage, lime and warm-white palette for now. The original dark, orange-accent baseline remains in Git history.

@@ -9,10 +9,15 @@ const DEFAULT_PHOTOS = window.DEFAULT_PHOTOS;
 ═══════════════════════════════════════════════════════════ */
 let editMode = false;
 let currentFilter = 'all';
+let currentAlbum = 'all';
+let albums = [];
+let albumSaving = false;
 let photos = [];       // working set
 let lbPhotos = [];
 let lbIndex  = 0;
 let pendingImgDataUrl = null;
+let photoReadVersion = 0;
+let photoSaving = false;
 let editingPhotoId    = null;
 let pendingReplacement = null;
 let replacementReadVersion = 0;
@@ -146,7 +151,7 @@ function saveAll() {
   });
 
   // Save metadata and image data together so they cannot get out of sync.
-  const snapshot = { textMap, photos: photos.map(p => ({...p})), nextId };
+  const snapshot = { textMap, photos: photos.map(p => ({...p})), albums: albums.map(album => ({...album})), nextId };
   const snapshotRevision = textRevision;
   pendingSaves++;
   updateSaveIndicator();
@@ -170,6 +175,7 @@ async function loadFromStorage() {
     const saved = await portfolioTransaction('readonly', store => store.get('current'));
     if (saved) {
       photos = saved.photos;
+      albums = Array.isArray(saved.albums) ? saved.albums : [];
       nextId = saved.nextId || nextId;
       restoreTextContent(saved.textMap);
       const aboutSrc = localStorage.getItem(ABOUT_KEY);
@@ -408,9 +414,89 @@ function setDescriptionControls(prefix, value, imageSrc) {
   });
 });
 
-// Reorder only visible slots, keeping photos outside the current filter in place.
+function photoMatchesFilters(photo) {
+  return (currentFilter === 'all' || photo.cat === currentFilter) &&
+    (currentAlbum === 'all' || photo.albumId === currentAlbum);
+}
+
+function populateAlbumSelect(select, selected, firstValue, firstLabel) {
+  select.replaceChildren(new Option(firstLabel, firstValue));
+  albums.forEach(album => select.add(new Option(album.name, album.id)));
+  select.value = albums.some(album => album.id === selected) ? selected : firstValue;
+}
+
+function refreshAlbums() {
+  const filter = document.getElementById('album-filter');
+  populateAlbumSelect(filter, currentAlbum, 'all', 'All albums');
+  currentAlbum = filter.value;
+  document.getElementById('album-rename').disabled = currentAlbum === 'all' || albumSaving;
+  document.getElementById('album-delete').disabled = currentAlbum === 'all' || albumSaving;
+  document.getElementById('album-create').disabled = albumSaving;
+}
+
+async function saveAlbumChange(change) {
+  if (albumSaving) return;
+  const previousAlbums = albums.map(album => ({...album}));
+  const previousPhotoAlbums = photos.map(photo => photo.albumId);
+  const previousSelection = currentAlbum;
+  change();
+  albumSaving = true;
+  refreshAlbums();
+  const saved = await saveAll();
+  if (!saved) {
+    albums = previousAlbums;
+    photos.forEach((photo, index) => { photo.albumId = previousPhotoAlbums[index]; });
+    currentAlbum = previousSelection;
+  }
+  albumSaving = false;
+  refreshAlbums();
+  buildGrid(currentFilter);
+}
+
+function promptAlbumName(defaultName = '') {
+  const value = prompt('Album name (up to 60 characters):', defaultName);
+  if (value === null) return null;
+  const name = value.trim();
+  if (!name || name.length > 60) { alert('Please enter an album name between 1 and 60 characters.'); return null; }
+  if (albums.some(album => album.name.toLowerCase() === name.toLowerCase() && album.name !== defaultName)) {
+    alert('An album with that name already exists.'); return null;
+  }
+  return name;
+}
+
+document.getElementById('album-filter').addEventListener('change', event => {
+  currentAlbum = event.target.value;
+  refreshAlbums();
+  buildGrid(currentFilter);
+});
+document.getElementById('album-create').addEventListener('click', () => {
+  if (!editMode || albumSaving) return;
+  const name = promptAlbumName();
+  if (!name) return;
+  const id = `album-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  saveAlbumChange(() => { albums.push({ id, name }); currentAlbum = id; });
+});
+document.getElementById('album-rename').addEventListener('click', () => {
+  if (!editMode || albumSaving) return;
+  const album = albums.find(entry => entry.id === currentAlbum);
+  if (!album) return;
+  const name = promptAlbumName(album.name);
+  if (name && name !== album.name) saveAlbumChange(() => { album.name = name; });
+});
+document.getElementById('album-delete').addEventListener('click', () => {
+  if (!editMode || albumSaving) return;
+  const album = albums.find(entry => entry.id === currentAlbum);
+  if (!album || !confirm(`Delete the album “${album.name}”? Its photos will remain in the portfolio without an album.`)) return;
+  saveAlbumChange(() => {
+    albums = albums.filter(entry => entry.id !== album.id);
+    photos.forEach(photo => { if (photo.albumId === album.id) photo.albumId = ''; });
+    currentAlbum = 'all';
+  });
+});
+
+// Reorder only visible slots, keeping photos outside the current filters in place.
 function reorderPhoto(sourceId, targetId, placeAfter = false, focusControl = null) {
-  const visible = photos.filter(photo => currentFilter === 'all' || photo.cat === currentFilter);
+  const visible = photos.filter(photoMatchesFilters);
   const sourceIndex = visible.findIndex(photo => photo.id === sourceId);
   const targetIndex = visible.findIndex(photo => photo.id === targetId);
   if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
@@ -418,7 +504,7 @@ function reorderPhoto(sourceId, targetId, placeAfter = false, focusControl = nul
   const insertIndex = visible.findIndex(photo => photo.id === targetId) + (placeAfter ? 1 : 0);
   visible.splice(insertIndex, 0, moving);
   let next = 0;
-  photos = photos.map(photo => currentFilter === 'all' || photo.cat === currentFilter ? visible[next++] : photo);
+  photos = photos.map(photo => photoMatchesFilters(photo) ? visible[next++] : photo);
   buildGrid(currentFilter);
   if (focusControl) {
     const tile = [...document.querySelectorAll('#photo-grid .grid-item')].find(el => el.dataset.id === String(sourceId));
@@ -434,8 +520,9 @@ function buildGrid(filter) {
   const grid = document.getElementById('photo-grid');
   grid.innerHTML = '';
 
-  const visible = photos.filter(p => filter === 'all' || p.cat === filter);
+  const visible = photos.filter(photoMatchesFilters);
   document.getElementById('photo-count').textContent = `${visible.length} photograph${visible.length !== 1 ? 's' : ''}`;
+  document.getElementById('gallery-empty').hidden = visible.length !== 0;
 
   visible.forEach((photo, idx) => {
     const item = document.createElement('div');
@@ -579,6 +666,7 @@ function openMetaModal(id, e) {
   document.getElementById('meta-alt-input').value = p.alt || '';
   setDescriptionControls('meta', p.descriptionStyle, generateSrc(p));
   document.getElementById('meta-cat-input').value = p.cat;
+  populateAlbumSelect(document.getElementById('meta-album-input'), p.albumId || '', '', 'No album');
   showDialog('edit-meta-modal', '#meta-title-input');
 }
 
@@ -644,6 +732,7 @@ async function saveMetaEdit() {
   p.alt = document.getElementById('meta-alt-input').value.trim();
   p.descriptionStyle = readDescriptionStyle('meta');
   p.cat = document.getElementById('meta-cat-input').value;
+  p.albumId = document.getElementById('meta-album-input').value;
   if (pendingReplacement) { p.src = pendingReplacement; p.custom = true; }
   replacementSaving = true;
   const dialog = document.getElementById('edit-meta-modal');
@@ -660,12 +749,14 @@ async function saveMetaEdit() {
    ADD PHOTO MODAL
 ═══════════════════════════════════════════════════════════ */
 function openAddModal() {
+  photoReadVersion++;
   pendingImgDataUrl = null;
   document.getElementById('photo-file-input').value = '';
   document.getElementById('photo-title-input').value = '';
   document.getElementById('photo-alt-input').value = '';
   setDescriptionControls('photo', null, null);
   document.getElementById('photo-cat-input').value = 'portrait';
+  populateAlbumSelect(document.getElementById('photo-album-input'), currentAlbum === 'all' ? '' : currentAlbum, '', 'No album');
   document.getElementById('drop-preview').classList.remove('visible');
   document.getElementById('drop-replace').classList.remove('visible');
   document.getElementById('modal-save-btn').disabled = true;
@@ -677,6 +768,8 @@ function openAddModal() {
 }
 
 function closeAddModal() {
+  if (photoSaving) return;
+  photoReadVersion++;
   hideDialog('add-modal');
   pendingImgDataUrl = null;
 }
@@ -684,53 +777,75 @@ function closeAddModal() {
 function handleFileSelect(input) {
   const file = input.files[0];
   if (!file) return;
+  const version = ++photoReadVersion;
+  pendingImgDataUrl = null;
+  document.getElementById('modal-save-btn').disabled = true;
+  document.getElementById('drop-preview').classList.remove('visible');
+  document.getElementById('photo-style-image').removeAttribute('src');
+  document.getElementById('drop-replace').classList.remove('visible');
+  const dz = document.getElementById('drop-zone');
+  dz.querySelector('.drop-zone-text').style.display = '';
+  dz.querySelector('.drop-zone-sub').style.display = '';
+  dz.querySelector('.drop-zone-icon').style.display = '';
   if (file.size > 15 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    pendingImgDataUrl = null;
     input.value = '';
-    document.getElementById('modal-save-btn').disabled = true;
-    document.getElementById('drop-preview').classList.remove('visible');
-    document.getElementById('photo-style-image').removeAttribute('src');
-    document.getElementById('drop-replace').classList.remove('visible');
-    const dz = document.getElementById('drop-zone');
-    dz.querySelector('.drop-zone-text').style.display = '';
-    dz.querySelector('.drop-zone-sub').style.display = '';
-    dz.querySelector('.drop-zone-icon').style.display = '';
     alert('Please choose a JPEG, PNG, or WebP image no larger than 15 MB.');
     return;
   }
   const reader = new FileReader();
   reader.onload = e => {
-    pendingImgDataUrl = e.target.result;
-    document.getElementById('photo-style-image').src = pendingImgDataUrl;
-    const preview = document.getElementById('drop-preview');
-    preview.src = pendingImgDataUrl;
-    preview.classList.add('visible');
-    document.getElementById('drop-replace').classList.add('visible');
-    const dz = document.getElementById('drop-zone');
-    dz.querySelector('.drop-zone-text').style.display = 'none';
-    dz.querySelector('.drop-zone-sub').style.display = 'none';
-    dz.querySelector('.drop-zone-icon').style.display = 'none';
-    document.getElementById('modal-save-btn').disabled = false;
-    // Auto-fill title from filename
-    if (!document.getElementById('photo-title-input').value) {
-      document.getElementById('photo-title-input').value =
-        file.name.replace(/\.[^.]+$/, '').replace(/[-_]/g,' ').replace(/\b\w/g, c => c.toUpperCase());
-    }
+    if (version !== photoReadVersion) return;
+    const image = new Image();
+    image.onload = () => {
+      if (version !== photoReadVersion) return;
+      pendingImgDataUrl = e.target.result;
+      document.getElementById('photo-style-image').src = pendingImgDataUrl;
+      const preview = document.getElementById('drop-preview');
+      preview.src = pendingImgDataUrl;
+      preview.classList.add('visible');
+      document.getElementById('drop-replace').classList.add('visible');
+      dz.querySelector('.drop-zone-text').style.display = 'none';
+      dz.querySelector('.drop-zone-sub').style.display = 'none';
+      dz.querySelector('.drop-zone-icon').style.display = 'none';
+      document.getElementById('modal-save-btn').disabled = false;
+      if (!document.getElementById('photo-title-input').value) {
+        document.getElementById('photo-title-input').value =
+          file.name.replace(/\.[^.]+$/, '').replace(/[-_]/g,' ').replace(/\b\w/g, c => c.toUpperCase());
+      }
+    };
+    image.onerror = () => {
+      if (version !== photoReadVersion) return;
+      input.value = '';
+      alert('This file could not be opened as an image. Please select another photo.');
+    };
+    image.src = e.target.result;
+  };
+  reader.onerror = () => {
+    if (version !== photoReadVersion) return;
+    input.value = '';
+    alert('The photo could not be read. Please try again.');
   };
   reader.readAsDataURL(file);
 }
 
-function savePhoto() {
-  if (!pendingImgDataUrl) return;
+async function savePhoto() {
+  if (!pendingImgDataUrl || photoSaving) return;
   const title = document.getElementById('photo-title-input').value.trim() || 'Untitled';
   const alt = document.getElementById('photo-alt-input').value.trim();
   const descriptionStyle = readDescriptionStyle('photo');
   const cat   = document.getElementById('photo-cat-input').value;
+  const albumId = document.getElementById('photo-album-input').value;
   const id    = nextId++;
-  photos.push({ id, cat, title, alt, descriptionStyle, w:4, h:3, hue:'0,0%,20%', custom:true, src: pendingImgDataUrl });
+  photos.push({ id, cat, albumId, title, alt, descriptionStyle, w:4, h:3, hue:'0,0%,20%', custom:true, src: pendingImgDataUrl });
+  photoSaving = true;
+  const dialog = document.getElementById('add-modal');
+  dialog.querySelectorAll('button, input, select, textarea').forEach(el => { el.disabled = true; });
+  const saved = await saveAll();
+  dialog.querySelectorAll('button, input, select, textarea').forEach(el => { el.disabled = false; });
+  photoSaving = false;
+  if (!saved) { photos = photos.filter(photo => photo.id !== id); return; }
   closeAddModal();
   buildGrid(currentFilter);
-  saveAll();
 }
 
 // Drag & Drop on drop zone
@@ -741,7 +856,7 @@ dropZone.addEventListener('drop', e => {
   e.preventDefault();
   dropZone.classList.remove('dragover');
   const file = e.dataTransfer.files[0];
-  if (file && file.type.startsWith('image/')) {
+  if (file) {
     const dt = new DataTransfer();
     dt.items.add(file);
     const input = document.getElementById('photo-file-input');
@@ -800,16 +915,40 @@ function showLbPhoto() {
   document.getElementById('lb-img').alt = p.alt || p.title;
   document.getElementById('lb-title').textContent = p.title;
   document.getElementById('lb-cat').textContent = p.cat;
+  document.getElementById('lb-position').textContent = `Photo ${lbIndex + 1} of ${lbPhotos.length}`;
   const description = document.getElementById('lb-description');
   description.textContent = p.alt || '';
   description.hidden = !p.alt || !p.alt.trim();
   document.getElementById('lightbox').classList.toggle('has-description', !description.hidden);
 }
 
+function navigateLightbox(step) {
+  if (!lbPhotos.length) return;
+  lbIndex = (lbIndex + step + lbPhotos.length) % lbPhotos.length;
+  showLbPhoto();
+}
+
 document.getElementById('lb-close').addEventListener('click', closeLightbox);
-document.getElementById('lb-prev').addEventListener('click', () => { lbIndex = (lbIndex - 1 + lbPhotos.length) % lbPhotos.length; showLbPhoto(); });
-document.getElementById('lb-next').addEventListener('click', () => { lbIndex = (lbIndex + 1) % lbPhotos.length; showLbPhoto(); });
+document.getElementById('lb-prev').addEventListener('click', () => navigateLightbox(-1));
+document.getElementById('lb-next').addEventListener('click', () => navigateLightbox(1));
 document.getElementById('lightbox').addEventListener('click', e => { if (e.target === document.getElementById('lightbox')) closeLightbox(); });
+// Limit swipe handling to the photo itself so caption scrolling and buttons remain usable.
+let swipeStart = null;
+const lightboxImageArea = document.querySelector('.lightbox-img-wrap');
+lightboxImageArea.addEventListener('touchstart', event => {
+  swipeStart = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+}, { passive: true });
+lightboxImageArea.addEventListener('touchmove', event => {
+  if (event.touches.length !== 1) swipeStart = null;
+}, { passive: true });
+lightboxImageArea.addEventListener('touchend', event => {
+  if (!swipeStart || event.touches.length || event.changedTouches.length !== 1) { swipeStart = null; return; }
+  const dx = event.changedTouches[0].clientX - swipeStart.x;
+  const dy = event.changedTouches[0].clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.3) navigateLightbox(dx < 0 ? 1 : -1);
+}, { passive: true });
+lightboxImageArea.addEventListener('touchcancel', () => { swipeStart = null; }, { passive: true });
 document.addEventListener('keydown', e => {
   const activeDialog = document.querySelector('.lightbox.open, .modal-overlay.open');
   if (activeDialog && e.key === 'Tab') {
@@ -822,8 +961,8 @@ document.addEventListener('keydown', e => {
   }
   if (document.getElementById('lightbox').classList.contains('open')) {
     if (e.key==='Escape') closeLightbox();
-    if (e.key==='ArrowLeft') { lbIndex=(lbIndex-1+lbPhotos.length)%lbPhotos.length; showLbPhoto(); }
-    if (e.key==='ArrowRight') { lbIndex=(lbIndex+1)%lbPhotos.length; showLbPhoto(); }
+    if (e.key==='ArrowLeft') navigateLightbox(-1);
+    if (e.key==='ArrowRight') navigateLightbox(1);
   }
   if (document.getElementById('add-modal').classList.contains('open') && e.key==='Escape') closeAddModal();
   if (document.getElementById('edit-meta-modal').classList.contains('open') && e.key==='Escape') closeMetaModal();
@@ -915,7 +1054,7 @@ function handleSubmit(e) {
 /* ═══════════════════════════════════════════════════════════
    INIT
 ═══════════════════════════════════════════════════════════ */
-loadFromStorage().then(() => buildGrid('all')).catch(error => {
+loadFromStorage().then(() => { refreshAlbums(); buildGrid('all'); }).catch(error => {
   console.error('Could not load portfolio:', error);
   alert('Could not load saved portfolio data.');
 });
