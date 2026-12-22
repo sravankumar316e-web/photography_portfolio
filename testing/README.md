@@ -14,6 +14,10 @@ Use these checklists before moving to the next development step and before revie
 10. [Phase 10: viewer counter and swipe](phase-10-viewer-navigation.md)
 11. [Phase 11: reliable photo uploads](phase-11-upload-reliability.md)
 12. [Phase 12: browser-local albums](phase-12-albums.md)
+13. [Phase 13: Supabase foundation](phase-13-supabase-foundation.md)
+14. [Phase 14: owner dashboard and web derivatives](phase-14-owner-dashboard.md)
+15. [Phase 15: photo lifecycle](phase-15-photo-lifecycle.md)
+16. [Phase 16: photo album reassignment](phase-16-photo-album-reassignment.md)
 
 ## Setup
 
